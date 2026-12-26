@@ -14,6 +14,11 @@ This time the real goal was to read the 27C256 EPROM on the control board of the
 power amplifier. That worked; the dump, a commented C translation, an emulator and the serial protocol are in
 a separate project: [ELMER_SS-400_PA](https://github.com/barisdinc/ELMER_SS-400_PA).
 
+<img src="yayaep.jpeg" alt="YAYAEP board" width="500">
+
+Under construction: the ATmega1284P and ZIF socket on perfboard. The handwritten notes on the paper are an early
+draft; the wiring that counts is in the table below.
+
 Inspired by [Eric Klaus, ATmega32 EPROM Programmer](https://sites.google.com/site/ericmklaus/projects-1/atmega32epromprogrammer).
 The code was written from scratch.
 

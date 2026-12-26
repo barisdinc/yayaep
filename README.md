@@ -14,6 +14,11 @@ Bu seferki asıl amacımız, ELMER SS-400/E 400 W HF güç yükseltecinin kontro
 EPROM'u okumaktı. Okuduk; döküm, açıklamalı C çevirisi, emülatör ve seri protokol ayrı bir projede:
 [ELMER_SS-400_PA](https://github.com/barisdinc/ELMER_SS-400_PA).
 
+<img src="yayaep.jpeg" alt="YAYAEP kartı" width="500">
+
+Yapım aşaması: ATmega1284P ve ZIF soket delikli kartta. Kâğıttaki el yazısı notlar ilk taslaktır;
+geçerli bağlantılar aşağıdaki tablodadır.
+
 Esin kaynağı: [Eric Klaus, ATmega32 EPROM Programmer](https://sites.google.com/site/ericmklaus/projects-1/atmega32epromprogrammer).
 Kod sıfırdan yazıldı.
 
