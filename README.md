@@ -1,5 +1,7 @@
 # YAYAEP
 
+**Türkçe** | [English](README.en.md)
+
 **Yet Another Yeniden Atölye EPROM Programmer**: ATmega1284P tabanlı, seri porttan
 kullanılan paralel EPROM/EEPROM okuyucu ve yazıcı.
 
@@ -7,6 +9,10 @@ kullanılan paralel EPROM/EEPROM okuyucu ve yazıcı.
 
 Arada bir paralel EPROM okuma/yazma işimiz çıkıyor ve evdeki eski programlayıcıları
 bir türlü bulamıyoruz. Bu yüzden bir tane daha yapıyoruz.
+
+Bu seferki asıl amacımız, ELMER SS-400/E 400 W HF güç yükseltecinin kontrol kartındaki 27C256
+EPROM'u okumaktı. Okuduk; döküm, açıklamalı C çevirisi, emülatör ve seri protokol ayrı bir projede:
+[ELMER_SS-400_PA](https://github.com/barisdinc/ELMER_SS-400_PA).
 
 Esin kaynağı: [Eric Klaus, ATmega32 EPROM Programmer](https://sites.google.com/site/ericmklaus/projects-1/atmega32epromprogrammer).
 Kod sıfırdan yazıldı.
@@ -25,9 +31,9 @@ ATmega1284P, 16 MHz kristal, 32 pin ZIF soket.
 | 6 | A6 | PA1 | | 27 | A8 | PB0 |
 | 7 | A5 | PA2 | | 26 | A9 | PB1 |
 | 8 | A4 | PA3 | | 25 | A11 / VPP | PB3 |
-| 9 | A3 | PA4 | | 24 | OE / VPP | **PD3 (varsayım)** |
+| 9 | A3 | PA4 | | 24 | OE / VPP | PD3 |
 | 10 | A2 | PA5 | | 23 | A10 | PB2 |
-| 11 | A1 | PA6 | | 22 | CE | **PD2 (varsayım)** |
+| 11 | A1 | PA6 | | 22 | CE | PD2 |
 | 12 | A0 | PA7 | | 21 | D7 | PC0 |
 | 13 | D0 | PC7 | | 20 | D6 | PC1 |
 | 14 | D1 | PC6 | | 19 | D5 | PC2 |
@@ -36,8 +42,8 @@ ATmega1284P, 16 MHz kristal, 32 pin ZIF soket.
 
 Seri port: PD0 = RXD, PD1 = TXD, 115200 8N1, 5 V TTL.
 
-CE ve OE'nin AVR pinleri proje notlarında yoktu. Boşta yalnız PD2 ve PD3 kaldığı için
-CE=PD2, OE=PD3 varsayıldı. Ters ise `firmware/config.h` içinde değiştirin.
+CE ve OE kart üzerinde kablo testiyle doğrulandı. Farklı bağlanan bir kartta
+`firmware/config.h` içinden değiştirilebilir.
 
 24 ve 28 pinli çipler sokette **alta dayalı** takılır: 28 pinlinin 1. bacağı ZIF 3'e,
 24 pinlinin 1. bacağı ZIF 5'e gelir.
@@ -46,6 +52,10 @@ CE=PD2, OE=PD3 varsayıldı. Ters ise `firmware/config.h` içinde değiştirin.
 
 * AVR'de boş pin kalmadığından VPP ve VCC **elle** (jumper/anahtar) seçilir; yazılım
   bunları açıp kapatamaz.
+* 28 pinli çiplerin VCC'si (ZIF 30) PD5'ten verilir; yalnız işlem süresince açıktır.
+  AVR pini 20 mA için tanımlıdır, 40 mA mutlak sınırdır. CMOS çipler (27C, 28C) için
+  uygundur; NMOS 2764/27128/27256/27512 daha fazla çekebilir. Bunlarda ve VPP ile
+  yazarken ZIF 30'u PD5'ten ayırıp 5 V'a bağlamak doğrusudur.
 * VPP verilen ZIF pininin AVR ile bağlantısı **kesilmiş olmalıdır** (A19, A15, A11, OE).
   Yazılım o pini giriş yapar, ama giriş yapılmış bir AVR pini de 12-25 V'a dayanmaz.
 * VPP'yi yalnız program istediğinde verin, istediğinde ayırın.
@@ -67,8 +77,8 @@ CE=PD2, OE=PD3 varsayıldı. Ters ise `firmware/config.h` içinde değiştirin.
 
 * VPP'si OE pininde olan çiplerde VPP varken geri okuma yapılamaz. Sabit sayıda darbe
   verilir, doğrulama VPP ayrıldıktan sonra yapılır.
-* Okurken VPP pinine yalnız zayıf pull-up verilir. NMOS çiplerde (2716, 2764, 27256...)
-  okuma sırasında bu pini 5 V'a bağlayın.
+* Okurken ayrı VPP pinini AVR 5 V'a sürer, yazma modunda (`P`) bırakır. Bu yüzden
+  programlama gerilimini `P`'den önce vermeyin, `Q`'dan önce ayırın.
 * Hızlı algoritmalar yazarken VCC için genelde 6-6,5 V ister. 5 V ile yazma çoğu zaman
   çalışır ama veri sayfası garantisi yoktur.
 
@@ -78,7 +88,7 @@ CE=PD2, OE=PD3 varsayıldı. Ters ise `firmware/config.h` içinde değiştirin.
     cd firmware
     make            # yayaep.hex
     make probe      # yalnız okur: imza, Vtarget
-    make fuses      # bir kez: 16 MHz kristal, JTAG kapalı, BOD 4,3 V
+    make fuses      # bir kez: 16 MHz kristal, JTAG kapalı, BOD 2,7 V
     make flash
 
 AVRISP mkII kartı beslemez; kart ayrıca 5 V ile beslenmelidir. ISP hatları PB5-PB7

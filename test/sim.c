@@ -86,8 +86,12 @@ int main(int c, char **v)
             int ced = drv(22), cel = ced && !lev(22), ceh = ced && lev(22);
             int oel = drv(24) && !lev(24), oeh = !oel;
             int on = vpp && ch->vpp;
-            if (ch->vcc && drv(ch->vcc)) die("AVR drives a VCC pin");
-            if (ch->vpp && ch->vpp != 24 && drv(ch->vpp)) die("AVR drives the VPP pin");
+            /* 28 pin chips live off PD5; 24 pin chips get VCC from outside */
+            int pwr = ch->vcc != 30 || (drv(30) && lev(30));
+            if (ch->vcc == 28 && drv(28)) die("AVR drives a VCC pin");
+            if (ch->vcc == 30 && drv(30) && !lev(30)) die("AVR shorts VCC");
+            if (vpp && ch->vpp && !pwr) die("VPP without VCC");
+            if (ch->vpp && ch->vpp != 24 && drv(ch->vpp) && (vpp || !lev(ch->vpp))) die("AVR fights VPP");
             if (on && ch->vpp == 24 && drv(24)) die("AVR drives OE/VPP");
             int pg = ch->pgm ? drv(ch->pgm) && !lev(ch->pgm) : 0, p = 0;
             switch (ch->kind) {
@@ -96,6 +100,9 @@ int main(int c, char **v)
             case 2: p = on && ceh && oeh; drive = cel && oel; break;
             case 3: p = on && cel; drive = !on && cel && oel; break;
             case 4: p = cel && pg && oeh; drive = cel && oel && !pg; break; }
+            drive = drive && pwr; p = p && pwr;
+            /* reading needs a solid 5 V on a separate VPP pin */
+            if (ch->vpp && ch->vpp != 24 && !vpp && !drv(ch->vpp)) drive = 0;
             int d = 0; for (int i = 0; i < 8; i++) d |= lev(dpin[i]) << i;
             if (p && oel) die("OE low during programming");
             if (p && !pulse) { pulse = 1; t0 = avr->cycle; pa = a; pd = d; if (!avrdrv) die("no data during pulse"); }

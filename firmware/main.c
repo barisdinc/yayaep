@@ -30,6 +30,8 @@ enum { A_PGM,   /* CE low, active low pulse on a PGM pin        */
        A_EE };  /* 5 V EEPROM, WE pulse and completion polling  */
 #define F_OEVPP 1 /* VPP shares the OE pin: no verify while VPP is on */
 #define F_A14L15 2 /* A14 sits on line 15 (28C256) */
+#define F_PWR 4    /* 28 pin chip: line 17 (PD5) drives its VCC pin, ZIF 30.
+                    * An AVR pin is specified to 20 mA and must stay below 40 mA. */
 
 typedef struct {
     char name[8];
@@ -45,21 +47,21 @@ static const dev_t_ devs[] PROGMEM = {
 /*  name      size      algo   ctl     flags    pulse try ov vpp     vcc/nc */
   {"2716",   0x00800, A_CEH, NOLINE, 0,        5000, 1, 0, LN(11), LN(13)},
   {"2732",   0x01000, A_CE,  NOLINE, F_OEVPP,  5000, 1, 0, 0,      LN(13)},
-  {"2764",   0x02000, A_PGM, 14,     0,         100, 25, 3, LN(15), LN(17)|LN(13)},
-  {"27128",  0x04000, A_PGM, 14,     0,         100, 25, 3, LN(15), LN(17)},
-  {"27256",  0x08000, A_CE,  NOLINE, 0,         100, 25, 3, LN(15), LN(17)},
-  {"27512",  0x10000, A_CE,  NOLINE, F_OEVPP,   100, 4, 0, 0,      LN(17)},
-  {"27C64",  0x02000, A_PGM, 14,     0,          10, 25, 0, LN(15), LN(17)|LN(13)},
-  {"27C128", 0x04000, A_PGM, 14,     0,          10, 25, 0, LN(15), LN(17)},
-  {"27C256", 0x08000, A_CE,  NOLINE, 0,          10, 25, 0, LN(15), LN(17)},
-  {"27C512", 0x10000, A_CE,  NOLINE, F_OEVPP,    10, 10, 0, 0,      LN(17)},
+  {"2764",   0x02000, A_PGM, 14, F_PWR,         100, 25, 3, LN(15), LN(17)|LN(13)},
+  {"27128",  0x04000, A_PGM, 14, F_PWR,         100, 25, 3, LN(15), LN(17)},
+  {"27256",  0x08000, A_CE,  NOLINE, F_PWR,         100, 25, 3, LN(15), LN(17)},
+  {"27512",  0x10000, A_CE,  NOLINE, F_OEVPP|F_PWR,   100, 4, 0, 0,      LN(17)},
+  {"27C64",  0x02000, A_PGM, 14, F_PWR,          10, 25, 0, LN(15), LN(17)|LN(13)},
+  {"27C128", 0x04000, A_PGM, 14, F_PWR,          10, 25, 0, LN(15), LN(17)},
+  {"27C256", 0x08000, A_CE,  NOLINE, F_PWR,          10, 25, 0, LN(15), LN(17)},
+  {"27C512", 0x10000, A_CE,  NOLINE, F_OEVPP|F_PWR,    10, 10, 0, 0,      LN(17)},
   {"27C010", 0x20000, A_PGM, 18,     0,          10, 25, 0, LN(19), LN(17)},
   {"27C020", 0x40000, A_PGM, 18,     0,          10, 25, 0, LN(19), 0},
   {"27C040", 0x80000, A_CE,  NOLINE, 0,          10, 25, 0, LN(19), 0},
   {"27C080", 0x100000,A_CE,  NOLINE, F_OEVPP,     5, 10, 0, 0,      0},
   {"28C16",  0x00800, A_EE,  11,     0,           0, 0, 0, 0,      LN(13)},
-  {"28C64",  0x02000, A_EE,  14,     0,           0, 0, 0, 0,      LN(17)|LN(15)|LN(13)},
-  {"28C256", 0x08000, A_EE,  14,     F_A14L15,    0, 0, 0, 0,      LN(17)},
+  {"28C64",  0x02000, A_EE,  14, F_PWR,           0, 0, 0, 0,      LN(17)|LN(15)|LN(13)},
+  {"28C256", 0x08000, A_EE,  14, F_A14L15|F_PWR,    0, 0, 0, 0,      LN(17)},
 };
 #define NDEV (sizeof devs / sizeof devs[0])
 
@@ -151,14 +153,16 @@ static void set_addr(uint32_t a)
 {
     if ((dev.flags & F_A14L15) && (a & LN(14))) a ^= LN(14) | LN(15);
     a |= ctl_mask();                    /* PGM / WE inactive = high */
-    if (!armed) a |= dev.vpp;           /* weak pull-up on the VPP pin */
+    if (dev.flags & F_PWR) a |= LN(17);
+    if (!armed) a |= dev.vpp;           /* VPP = 5 V while reading */
     lines_out(a);
 }
 /* Port and bit of the PGM/WE line, looked up before the pulse starts */
 static volatile uint8_t *ctl_port(void) { return dev.ctl < 16 ? &PORTB : &PORTD; }
 static uint8_t ctl_bit(void) { return _BV(dev.ctl < 16 ? dev.ctl - 8 : dev.ctl - 12); }
 
-/* Idle bus for the selected chip. VPP and VCC lines are inputs, always. */
+/* Idle bus for the selected chip. The VPP line is driven to 5 V for reading
+ * and becomes an input before the host asks for the programming voltage. */
 static void bus_idle(void)
 {
     data_in();
@@ -166,8 +170,14 @@ static void bus_idle(void)
     if (armed && oe_is_vpp()) { DDRD &= ~OE; PORTD &= ~OE; }
     else { PORTD |= OE; DDRD |= OE; }
     DDRD |= CE;
+    uint32_t dir = 0xFFFFFUL & ~dev.nc;
+    if (dev.flags & F_PWR) dir |= LN(17);
+    if (armed) {
+        dir &= ~dev.vpp;
+        lines_dir(dir);         /* release VPP before its level changes */
+    }
     set_addr(0);
-    lines_dir(0xFFFFFUL & ~(dev.vpp | dev.nc));
+    lines_dir(dir);
 }
 
 /* Read a byte. The bus is precharged to `pre` first, so a floating bus
@@ -438,6 +448,11 @@ static void command(void)
                 memcpy_P(&dev, &devs[i], sizeof dev);
                 selected = true;
                 hex_base = 0;
+                if (dev.flags & F_PWR) {        /* supply before signals */
+                    PORTD |= _BV(PD5);
+                    DDRD |= _BV(PD5);
+                    _delay_ms(20);
+                }
                 bus_idle();
                 show(); ok(); return;
             }

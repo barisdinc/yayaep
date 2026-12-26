@@ -1,3 +1,5 @@
 *.elf
 test/sim
 __pycache__/
+backup/
+DURUM.md

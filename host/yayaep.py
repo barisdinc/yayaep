@@ -207,6 +207,7 @@ def main(argv=None):
             q.add_argument("--no-blank", action="store_true", help="bosluk kontrolunu atla")
     o = ap.parse_args(argv)
 
+    p = None
     try:
         mem = load(o.file, o.offset) if o.op in ("write", "verify") else None
         p = Programmer(o.port)
@@ -252,6 +253,14 @@ def main(argv=None):
     except KeyboardInterrupt:
         print("\nIptal edildi", file=sys.stderr)
         return 130
+    finally:
+        # drop chip power and all lines, except while a wire test is on
+        if p and o.op != "test":
+            try:
+                p.s.reset_input_buffer()
+                p.cmd("Z")
+            except (Error, OSError):
+                pass
     return 0
 
 
