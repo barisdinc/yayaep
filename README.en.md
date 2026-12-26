@@ -10,6 +10,9 @@ ATmega1284P and used over a serial port.
 Every now and then we need to read or write a parallel EPROM, and we can never find the old programmers
 lying around the house. So we are building one more.
 
+The ATmega1284P was not picked for any special reason: we had one sitting unused, and this keeps it from going
+to waste.
+
 This time the real goal was to read the 27C256 EPROM on the control board of the ELMER SS-400/E 400 W HF
 power amplifier. That worked; the dump, a commented C translation, an emulator and the serial protocol are in
 a separate project: [ELMER_SS-400_PA](https://github.com/barisdinc/ELMER_SS-400_PA).

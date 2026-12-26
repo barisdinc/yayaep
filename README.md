@@ -10,6 +10,9 @@ kullanılan paralel EPROM/EEPROM okuyucu ve yazıcı.
 Arada bir paralel EPROM okuma/yazma işimiz çıkıyor ve evdeki eski programlayıcıları
 bir türlü bulamıyoruz. Bu yüzden bir tane daha yapıyoruz.
 
+İşlemci olarak ATmega1284P'yi özellikle seçmedik: elimizde atıl duran bir tane vardı, boşa gitmesin
+diye onu kullandık.
+
 Bu seferki asıl amacımız, ELMER SS-400/E 400 W HF güç yükseltecinin kontrol kartındaki 27C256
 EPROM'u okumaktı. Okuduk; döküm, açıklamalı C çevirisi, emülatör ve seri protokol ayrı bir projede:
 [ELMER_SS-400_PA](https://github.com/barisdinc/ELMER_SS-400_PA).
