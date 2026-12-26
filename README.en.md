@@ -61,8 +61,14 @@ CE and OE were confirmed on the board with the wire test. For a board wired diff
 * The AVR has no free pins left, so VPP and VCC are selected **by hand** (jumper/switch); the software cannot
   turn them on or off.
 * VCC of 28 pin chips (ZIF 30) comes from PD5 and is on only during an operation. An AVR pin is specified to
-  20 mA, with 40 mA as the absolute limit. That suits CMOS chips (27C, 28C); NMOS 2764/27128/27256/27512 can
-  draw more. For those, and when writing with VPP, disconnect ZIF 30 from PD5 and wire it to 5 V.
+  20 mA, with 40 mA as the absolute limit. This is meant for **reading** 27C series CMOS chips. NMOS
+  2764/27128/27256/27512, and 28C64/28C256 while writing, can draw more; if the voltage sags, a 28C may refuse
+  the write.
+* For those chips, and for any writing, **disconnect** ZIF 30 from PD5 and wire it to 5 V, with 100 nF close to
+  the socket. Never leave both connected. On 32 pin chips PD5 is A17, so a jumper is a good idea.
+* If ZIF 30 is permanently at 5 V, insert and remove chips with the power off. For 28C chips, 10 kΩ pull-ups to
+  5 V on CE (ZIF 22) and WE (ZIF 29) prevent accidental writes while the AVR is in reset.
+* The 28C series is written with 5 V only; **do not apply VPP**.
 * The ZIF pin that receives VPP **must be disconnected** from the AVR (A19, A15, A11, OE). The software makes
   that pin an input, but an AVR input cannot survive 12-25 V either.
 * Apply VPP only when the program asks for it, and remove it when asked.

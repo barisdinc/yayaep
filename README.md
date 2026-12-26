@@ -61,9 +61,15 @@ CE ve OE kart üzerinde kablo testiyle doğrulandı. Farklı bağlanan bir kartt
 * AVR'de boş pin kalmadığından VPP ve VCC **elle** (jumper/anahtar) seçilir; yazılım
   bunları açıp kapatamaz.
 * 28 pinli çiplerin VCC'si (ZIF 30) PD5'ten verilir; yalnız işlem süresince açıktır.
-  AVR pini 20 mA için tanımlıdır, 40 mA mutlak sınırdır. CMOS çipler (27C, 28C) için
-  uygundur; NMOS 2764/27128/27256/27512 daha fazla çekebilir. Bunlarda ve VPP ile
-  yazarken ZIF 30'u PD5'ten ayırıp 5 V'a bağlamak doğrusudur.
+  AVR pini 20 mA için tanımlıdır, 40 mA mutlak sınırdır. Bu, 27C serisi CMOS çipleri
+  **okumak** için düşünülmüştür. NMOS 2764/27128/27256/27512 ve yazma sırasında 28C64/28C256
+  daha fazla çekebilir; gerilim düşerse 28C yazmayı reddedebilir.
+* Bu çiplerde ve her türlü yazmada ZIF 30'u PD5'ten **ayırıp** 5 V'a bağlayın, sokete yakın
+  100 nF koyun. İkisi birlikte bağlı kalmasın. 32 pinli çiplerde PD5 A17'dir; araya jumper
+  koymak iyi olur.
+* ZIF 30 sürekli 5 V'taysa çipi enerji kapalıyken takıp çıkarın. 28C'de CE (ZIF 22) ve WE'den
+  (ZIF 29) 5 V'a 10 kΩ pull-up, AVR reset'teyken yanlışlıkla yazmayı önler.
+* 28C serisi yalnız 5 V ile yazılır; VPP **vermeyin**.
 * VPP verilen ZIF pininin AVR ile bağlantısı **kesilmiş olmalıdır** (A19, A15, A11, OE).
   Yazılım o pini giriş yapar, ama giriş yapılmış bir AVR pini de 12-25 V'a dayanmaz.
 * VPP'yi yalnız program istediğinde verin, istediğinde ayırın.
